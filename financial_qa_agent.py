@@ -57,6 +57,9 @@ class FinancialQAAgent:
         self.calculator = FinancialCalculator()
         self.aggregator = EvidenceAggregator()
 
+        # 工具化事实查询 (延迟初始化)
+        self._fact_tools = None
+
     # ================================================================
     # 主流程
     # ================================================================
@@ -99,10 +102,13 @@ class FinancialQAAgent:
             log.warning(f"跨文档矛盾: {len(agg_result['contradictions'])} 处")
         evidences = agg_result['aggregated'] or evidences
 
-        # 阶段2: 构建上下文
-        context = self._build_context(evidences)
+        # 结构化事实查询（工具化外部存储）
+        structured_facts = self._query_structured_facts(question_data)
 
-        # 阶段3: P1-1 领域专用Prompt
+        # 阶段2: 构建上下文 (结构化事实优先 + 原始证据兜底)
+        context = self._build_context_enhanced(evidences, structured_facts)
+
+        # 阶段3: P1-1 领域专用Prompt (传入结构化事实)
         prompt = self._build_domain_prompt(question, options, context, domain)
 
         # P3-3: 自适应Token预算
@@ -169,6 +175,77 @@ class FinancialQAAgent:
             return
         self._ensure_documents_indexed(new_ids)
         self._all_docs_indexed.add(domain)
+
+    # ================================================================
+    # 工具化事实查询
+    # ================================================================
+    def _get_fact_tools(self):
+        """延迟初始化 FactTools"""
+        if self._fact_tools is None:
+            try:
+                from fact_tools import get_tools
+                self._fact_tools = get_tools()
+                log.info("FactTools 已初始化")
+            except Exception as e:
+                log.warning(f"FactTools 初始化失败: {e}, 回退到纯检索模式")
+                self._fact_tools = False  # False 表示不可用
+        return self._fact_tools if self._fact_tools is not False else None
+
+    def _query_structured_facts(self, question_data: Dict) -> Dict[str, Any]:
+        """
+        调用 FactTools 查询结构化事实。
+        返回 {'structured_facts': str, 'warnings': [str], ...}
+        不消耗 API Token（纯本地计算）。
+        """
+        tools = self._get_fact_tools()
+        if tools is None:
+            return {'structured_facts': '', 'warnings': ['FactTools 不可用']}
+
+        try:
+            result = tools.plan_and_execute(question_data)
+            if result.get('structured_facts'):
+                log.debug(f"结构化事实: {len(result['structured_facts'])} chars, "
+                         f"{len(result.get('fact_blocks', []))} 个工具结果")
+            for w in result.get('warnings', []):
+                log.debug(f"  FactTool: {w}")
+            return result
+        except Exception as e:
+            log.warning(f"结构化事实查询失败: {e}")
+            return {'structured_facts': '', 'warnings': [str(e)]}
+
+    def _build_context_enhanced(self, evidences: List[Dict],
+                                 structured: Dict[str, Any]) -> str:
+        """
+        构建增强上下文：结构化事实优先 + 原始证据精简兜底。
+
+        策略:
+          - 有结构化事实: 用 compact 事实表替代原始 evidence（~800 chars）
+          - 无结构化事实: 回退到原始 evidence context
+          - 警告信息追加在末尾
+        """
+        sf_text = structured.get('structured_facts', '') if structured else ''
+        warnings = structured.get('warnings', []) if structured else []
+
+        if sf_text and sf_text != '(无结构化事实)':
+            # 结构化事实可用 → 精简原始证据（只保留前3条高相关度）
+            context = sf_text
+            if evidences:
+                # 取最相关的 2 条原始证据作为补充
+                top_ev = sorted(evidences, key=lambda x: x.get('relevance', 0), reverse=True)[:2]
+                ev_text = '\n\n---\n\n'.join(
+                    f"【原始证据补充 - {ev.get('doc_id', '')}】\n{ev.get('content', '')[:300]}"
+                    for ev in top_ev
+                )
+                context += f"\n\n---\n\n## 补充原始文本（节选）\n{ev_text}"
+        else:
+            # 无结构化事实 → 回退到原始逻辑
+            context = self._build_context(evidences)
+
+        # 追加警告
+        if warnings:
+            context += '\n\n⚠️ 注意: ' + '; '.join(warnings)
+
+        return context
 
     # ================================================================
     # P1-3: 数值验算

@@ -15,9 +15,11 @@ class DomainPromptBuilder:
     # ================================================================
 
     @staticmethod
-    def financial_contracts_prompt(question: str, options: dict, context: str) -> str:
+    def financial_contracts_prompt(question: str, options: dict, context: str,
+                                    answer_format: str = 'mcq') -> str:
         """金融合同 — 债券募集说明书、贷款合同、担保合同"""
         options_text = DomainPromptBuilder._fmt_options(options)
+        fmt_section = DomainPromptBuilder._output_format(answer_format)
         return (
             "你是一位资深债券发行审核专家，精通募集说明书、承销协议、担保合同的条款分析。\n\n"
             f"## 文档证据\n{context}\n\n"
@@ -29,15 +31,15 @@ class DomainPromptBuilder:
             "3. 中介机构: 主承销商、受托管理人、评级机构、律师事务所、会计师事务所名称是否准确\n"
             "4. 担保条款: 担保方式(连带责任保证/抵押/质押)、担保范围、担保期限\n"
             "5. 特殊条款: 回售、赎回、调整票面利率、交叉违约等是否在文档中存在\n\n"
-            "## 输出要求\n"
-            "逐项分析A/B/C/D每个选项，引用文档原文作为证据，标记'正确'或'错误'。\n"
-            "最后以'正确答案：X'输出。单选题输出单个字母，多选题按字母顺序输出(如ABC)。"
+            + fmt_section
         )
 
     @staticmethod
-    def financial_reports_prompt(question: str, options: dict, context: str) -> str:
+    def financial_reports_prompt(question: str, options: dict, context: str,
+                                  answer_format: str = 'mcq') -> str:
         """财务报告 — 年报、审计报告"""
         options_text = DomainPromptBuilder._fmt_options(options)
+        fmt_section = DomainPromptBuilder._output_format(answer_format)
         return (
             "你是一位注册会计师，精通上市公司年度报告和审计报告的财务数据分析。\n\n"
             f"## 文档证据\n{context}\n\n"
@@ -49,15 +51,15 @@ class DomainPromptBuilder:
             "3. 现金流量: 经营/投资/筹资活动现金流净额及变化方向\n"
             "4. 会计政策: 收入确认方法、折旧方法、合并报表范围是否变更\n"
             "5. 审计意见: 标准无保留/保留/否定/无法表示意见类型\n\n"
-            "## 输出要求\n"
-            "逐项核对每个选项的数值是否与财报原文一致，注意区分'万元'/'亿元'等单位。\n"
-            "最后以'正确答案：X'输出。"
+            + fmt_section
         )
 
     @staticmethod
-    def insurance_prompt(question: str, options: dict, context: str) -> str:
+    def insurance_prompt(question: str, options: dict, context: str,
+                          answer_format: str = 'mcq') -> str:
         """保险条款"""
         options_text = DomainPromptBuilder._fmt_options(options)
+        fmt_section = DomainPromptBuilder._output_format(answer_format)
         return (
             "你是一位资深保险精算师，精通人身保险/财产保险条款的保险责任与免责条款分析。\n\n"
             f"## 文档证据\n{context}\n\n"
@@ -70,15 +72,15 @@ class DomainPromptBuilder:
             "4. 现金价值: 退保时的现金价值计算(缴费年限×退保时间)\n"
             "5. 受益人: 指定受益人与法定受益人的区别\n"
             "6. 特殊约定: 意外身故vs疾病身故的赔付差异、免赔额、赔付比例\n\n"
-            "## 输出要求\n"
-            "严格依据条款原文判断，不自行推测。注意区分'意外身故'与'疾病身故'的赔付条件。\n"
-            "最后以'正确答案：X'输出。"
+            + fmt_section
         )
 
     @staticmethod
-    def regulatory_prompt(question: str, options: dict, context: str) -> str:
+    def regulatory_prompt(question: str, options: dict, context: str,
+                           answer_format: str = 'mcq') -> str:
         """监管法规"""
         options_text = DomainPromptBuilder._fmt_options(options)
+        fmt_section = DomainPromptBuilder._output_format(answer_format)
         return (
             "你是一位金融合规律师，精通中国金融监管法规(银保监/证监会/央行)的条文解释。\n\n"
             f"## 文档证据\n{context}\n\n"
@@ -91,15 +93,15 @@ class DomainPromptBuilder:
             "4. 例外情形: 是否存在但书条款或豁免条件\n"
             "5. 罚则: 违规后果(罚款/暂停业务/吊销执照)与法条是否对应\n"
             "6. 时效: 法规施行日期、过渡期安排是否影响适用\n\n"
-            "## 输出要求\n"
-            "严格匹配法条原文，不做扩大或限缩解释。注意'应当'/'可以'/'必须'等强制性词汇的区分。\n"
-            "最后以'正确答案：X'输出。"
+            + fmt_section
         )
 
     @staticmethod
-    def research_prompt(question: str, options: dict, context: str) -> str:
+    def research_prompt(question: str, options: dict, context: str,
+                         answer_format: str = 'mcq') -> str:
         """研究报告 — 券商研报、行业分析"""
         options_text = DomainPromptBuilder._fmt_options(options)
+        fmt_section = DomainPromptBuilder._output_format(answer_format)
         return (
             "你是一位证券研究所首席分析师，精通行业研究报告和公司深度报告的解读。\n\n"
             f"## 文档证据\n{context}\n\n"
@@ -111,9 +113,7 @@ class DomainPromptBuilder:
             "3. 盈利预测: 营收增速、净利润增速、EPS预测值\n"
             "4. 行业地位: 市场份额、竞争优势、行业排名\n"
             "5. 风险提示: 政策风险/市场风险/经营风险的具体表述\n\n"
-            "## 输出要求\n"
-            "严格依据研报原文判断，不混淆分析师预测与客观事实。注意区分'预计'/'可能'等前瞻性表述。\n"
-            "最后以'正确答案：X'输出。"
+            + fmt_section
         )
 
     # ================================================================
@@ -130,7 +130,8 @@ class DomainPromptBuilder:
     }
 
     @classmethod
-    def build_prompt(cls, domain: str, question: str, options: dict, context: str) -> str:
+    def build_prompt(cls, domain: str, question: str, options: dict, context: str,
+                     answer_format: str = 'mcq') -> str:
         """
         根据领域自动选择对应的Prompt模板。
 
@@ -139,15 +140,42 @@ class DomainPromptBuilder:
             question: 问题文本
             options: 选项字典 {'A': '...', 'B': '...', ...}
             context: 检索到的文档证据文本
+            answer_format: 'mcq' / 'tf' / 'multi'
 
         Returns:
             完整的领域专用Prompt字符串
         """
         template_fn = cls._TEMPLATES.get(domain)
         if template_fn is None:
-            # 未知领域，回退到通用金融合同模板
             template_fn = cls.financial_contracts_prompt
-        return template_fn(question, options, context)
+        return template_fn(question, options, context, answer_format)
+
+    @staticmethod
+    def _output_format(answer_format: str) -> str:
+        """根据题型生成不同的输出格式要求"""
+        if answer_format == 'multi':
+            return (
+                "## 输出要求（多选题 — 逐项独立裁决）\n"
+                "对A/B/C/D每个选项，你必须独立判断该选项是否正确。\n"
+                "严格按以下格式输出，每个选项一行，只写[正确]或[错误]：\n\n"
+                "选项A: [正确] 或 [错误]\n"
+                "选项B: [正确] 或 [错误]\n"
+                "选项C: [正确] 或 [错误]\n"
+                "选项D: [正确] 或 [错误]\n\n"
+                "所有标记[正确]的选项: X"
+            )
+        elif answer_format == 'tf':
+            return (
+                "## 输出要求\n"
+                "判断陈述是否正确。正确选A，错误选B。\n"
+                "最后以'正确答案：X'输出。"
+            )
+        else:  # mcq
+            return (
+                "## 输出要求\n"
+                "分析每个选项，选出唯一正确的答案。\n"
+                "最后以'正确答案：X'输出。"
+            )
 
     @staticmethod
     def _fmt_options(options: dict) -> str:

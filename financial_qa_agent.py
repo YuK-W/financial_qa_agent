@@ -109,7 +109,7 @@ class FinancialQAAgent:
         context = self._build_context_enhanced(evidences, structured_facts)
 
         # 阶段3: P1-1 领域专用Prompt (传入结构化事实)
-        prompt = self._build_domain_prompt(question, options, context, domain)
+        prompt = self._build_domain_prompt(question, options, context, domain, answer_format)
 
         # P3-3: 自适应Token预算
         adaptive_max_tokens = config.adaptive_tokens(
@@ -556,9 +556,10 @@ class FinancialQAAgent:
 
     # P1-1: 领域专用Prompt（替代原 _build_dynamic_prompt + _get_domain_tips）
     def _build_domain_prompt(self, question: str, options: Dict[str, str],
-                              context: str, domain: str) -> str:
+                              context: str, domain: str,
+                              answer_format: str = 'mcq') -> str:
         """使用 DomainPromptBuilder 构建5领域专用Prompt"""
-        return DomainPromptBuilder.build_prompt(domain, question, options, context)
+        return DomainPromptBuilder.build_prompt(domain, question, options, context, answer_format)
 
     # ================================================================
     # API 调用
@@ -629,6 +630,9 @@ class FinancialQAAgent:
         # S1: 显式答案声明（覆盖更多中文/英文变体）
         # ================================================================
         s1_patterns = [
+            # 多选新格式: "所有标记[正确]的选项: X"
+            r'所有标记[正确|✓|✅|√]+的选项[：:\s]+\s*([A-D]+)',
+            r'所有正确选项[：:\s]+\s*([A-D]+)',
             # 中文: "正确答案：X" / "正确答案是 X" / "正确选项为 X"
             r'正确答案[：:\s是为]+\s*([A-D]+)',
             r'正确选项[：:\s是为]+\s*([A-D]+)',
@@ -657,6 +661,31 @@ class FinancialQAAgent:
                     if answer_format in ('mcq', 'tf'):
                         return answer[0]
                     return ''.join(sorted(set(answer)))
+
+        # ================================================================
+        # S1.5: 多选逐项裁决格式提取（P1 — 新Prompt格式专用）
+        #   "选项A: [正确]" → A正确
+        #   "选项B: [错误]" → B错误
+        # 仅当 answer_format='multi' 且 S1 返回单字母或无结果时触发
+        # ================================================================
+        if answer_format == 'multi':
+            multi_correct = []
+            for opt in ['A', 'B', 'C', 'D']:
+                # 匹配 "选项X: [正确]" / "选项X:[正确]" / "选项X: 正确"
+                if re.search(rf'选项\s*{opt}\s*[:：]\s*\[?正确\]?', response):
+                    multi_correct.append(opt)
+                # 也匹配 "X: [正确]"
+                elif re.search(rf'^{opt}\s*[:：]\s*\[?正确\]?', response, re.MULTILINE):
+                    multi_correct.append(opt)
+            if len(multi_correct) >= 2:
+                answer = ''.join(sorted(set(multi_correct)))
+                log.debug(f"答案提取-S1.5(multi裁决): '{answer}' (correct: {multi_correct})")
+                return answer
+            elif len(multi_correct) == 1 and answer_format == 'multi':
+                # 只有一个标记为正确 → 也接受（可能确实只有1个对）
+                answer = multi_correct[0]
+                log.debug(f"答案提取-S1.5(multi裁决-唯一): '{answer}'")
+                return answer
 
         # ================================================================
         # S2: 逐选项判断提取（分析型响应）

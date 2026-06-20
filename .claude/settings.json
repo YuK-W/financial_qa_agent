@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git rm *)",
+      "Bash(python -c \"from financial_qa_agent import FinancialQAAgent; print\\('Import OK'\\)\")"
+    ]
+  }
+}

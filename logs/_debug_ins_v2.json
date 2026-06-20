@@ -1,0 +1,39 @@
+{
+  "1": {
+    "total_chars": 22392,
+    "body_start": 0,
+    "fields": {
+      "product_name": "智盈金生",
+      "company": "中国平安人寿保险股份有限公司",
+      "death_benefit_rule": "受益人………………5.1\n 您有及时向我们通知保险事故的义务……………………………………………………………5.2\n 我们对一些重要术语进行了解释，并作了显著标识，请您注意………………………………脚注\n 重大疾病的释义请您留意，其中一些疾病释义中包含免责条款，请您注意…………………8\n\n下面我们用图示说明本产品保单账户的基本运作原理，具体内容以本产品条款约定为准。\n\n条款目录",
+      "cash_value_rule": "3.保单账户与投资组合账户的运作 8.重大疾病释义",
+      "payout_ratio": null
+    }
+  },
+  "2": {
+    "total_chars": 13085,
+    "body_start": 1025,
+    "fields": {
+      "product_name": "国寿增益宝终身寿险（万能型）（2025版）",
+      "company": null,
+      "death_benefit_rule": "额",
+      "cash_value_rule": "8.其他事项",
+      "payout_ratio": {
+        "raw": "给付比例为100%",
+        "value": 100.0,
+        "unit": "%"
+      }
+    }
+  },
+  "15": {
+    "total_chars": 9221,
+    "body_start": 1680,
+    "fields": {
+      "product_name": "国寿鑫享添盈养老年金保险（互联网专属）",
+      "company": null,
+      "death_benefit_rule": "限制",
+      "cash_value_rule": "第八条 借款",
+      "payout_ratio": null
+    }
+  }
+}

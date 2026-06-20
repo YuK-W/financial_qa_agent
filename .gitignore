@@ -83,4 +83,6 @@ Desktop.ini
 *.tmp
 *.temp
 /tmp/
-test_api.py
+test_api.pylogs/_debug_*
+logs/_tf_result_*
+logs/_debug_result_*
